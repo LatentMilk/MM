@@ -1,0 +1,83 @@
+[project]
+name = "mm"
+version = "0.1.0"
+description = "REST API сервис для управления файлами с ролями пользователей, уровнями видимости и извлечением метаданных."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [
+  { name = "Никита Канушин", email = "nik.kanushin@mail.ru" }
+]
+requires-python = ">=3.11"
+
+keywords = [
+  "fastapi",
+  "sqlalchemy",
+  "celery",
+  "redis",
+  "postgresql",
+  "s3",
+  "file-storage",
+  "document-management",
+  "metadata",
+  "jwt-authentication"
+]
+
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3.11",
+  "Framework :: FastAPI",
+  "Topic :: Database :: Front-Ends",
+  "Topic :: System :: Filesystems",
+  "Topic :: Software Development :: Libraries :: Application Frameworks"
+]
+
+dependencies = [
+    "aiofiles>=24.1.0",
+    "alembic>=1.16.4",
+    "asyncpg>=0.30.0",
+    "boto3>=1.40.12",
+    "celery>=5.5.3",
+    "fastapi>=0.116.1",
+    "flower>=2.0.1",
+    "passlib[bcrypt]>=1.7.4",
+    "pydantic-settings>=2.10.1",
+    "pypdf2>=3.0.1",
+    "pytest>=8.4.1",
+    "pytest-asyncio>=1.1.0",
+    "python-docx>=1.2.0",
+    "python-jose[cryptography]>=3.5.0",
+    "python-multipart>=0.0.20",
+    "redis>=6.4.0",
+    "sqlalchemy[asyncio]>=2.0.43",
+    "uvicorn>=0.35.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "black",
+  "flake8",
+  "ruff",
+  "mypy",
+]
+
+[tool.black]
+line-length = 88
+
+[tool.flake8]
+max-line-length = 88
+extend-ignore = ["E203"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[project.urls]
+Homepage = "https://github.com/LatentMilk"
+Issues = "https://github.com/LatentMilk/mm/issues"
+
+[tool.uv]
+package = false

@@ -1,0 +1,103 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:password@db:8833/files
+      - REDIS_URL=redis://redis:6379/0
+      - MINIO_ENDPOINT=minio:9000
+      - MINIO_ACCESS_KEY=minioadmin1
+      - MINIO_SECRET_KEY=minioadmin1
+      - JWT_SECRET_KEY=9OzqomvHmxqriIWl6lh1rTQpCzaR6EtUUMe8naHt-yD_yCuIO3fEXbNWeYbiNmb0RGteJ_26fJjKz2KWrtO-Yw
+    volumes:
+      - .:/app
+    command: >
+      sh -c "apt-get update && apt-get install -y --no-install-recommends netcat-openbsd && \
+             while ! nc -z db 8833; do sleep 1; done && \
+             uv run alembic upgrade head && \
+             uv run python app/init_admin.py && \
+             uv run uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+  db:
+    image: postgres:15
+    ports:
+      - "8833:8833"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=password
+      - POSTGRES_DB=files
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -p 8833"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    command: -p 8833
+
+  redis:
+    image: redis:7
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  minio:
+    image: minio/minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      - MINIO_ROOT_USER=minioadmin1
+      - MINIO_ROOT_PASSWORD=minioadmin1
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  celery:
+    build: .
+    command: uv run celery -A app.tasks.metadata worker --loglevel=info
+    depends_on:
+      - redis
+      - minio
+      - db
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:password@db:8833/files
+      - REDIS_URL=redis://redis:6379/0
+      - MINIO_ENDPOINT=minio:9000
+      - MINIO_ACCESS_KEY=minioadmin1
+      - MINIO_SECRET_KEY=minioadmin1
+    volumes:
+      - .:/app
+
+  flower:
+    build: .
+    command: uv run celery -A app.tasks.metadata flower --port=5555
+    ports:
+      - "5555:5555"
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:password@db:8833/files
+      - CELERY_BROKER_URL=redis://redis:6379/0
+    depends_on:
+      - redis
+      - db
+    volumes:
+      - .:/app
+
+volumes:
+  postgres_data:
+  minio_data:
